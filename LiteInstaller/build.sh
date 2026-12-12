@@ -30,8 +30,8 @@ case "$sdk" in
 esac
 echo "Using SDK: $sdk"
 # shellcheck disable=SC2086
-xcrun swiftc -O -whole-module-optimization \
-  -sdk "$sdk" -target arm64-apple-ios17.4 \
+"$(xcrun --sdk iphoneos --find swiftc)" -O -whole-module-optimization \
+  -sdk "$sdk" -target arm64-apple-ios17.4 -Xlinker -syslibroot -Xlinker "$sdk" \
   -o "$build/Payload/LiteInstaller.app/LiteInstaller" \
   "$lite/Sources/App.swift" \
   "$lite/Sources/Support.swift" \
