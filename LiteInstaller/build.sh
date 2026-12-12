@@ -17,7 +17,7 @@ bash "$root/iPadn-iOS/scripts/build_native_install.sh"
 native_flags=""
 for flag in $(cat "$root/iPadn-iOS/build/native/link-flags.txt"); do
   case "$flag" in
-    -Wl,*) native_flags="$native_flags -Xlinker $flag" ;;
+    -Wl,*) for part in $(echo "${flag#-Wl,}" | tr ',' ' '); do native_flags="$native_flags -Xlinker $part"; done ;;
     *) native_flags="$native_flags $flag" ;;
   esac
 done
