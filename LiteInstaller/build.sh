@@ -3,6 +3,10 @@
 # (aarch64-apple-ios target). Reuses iPadn's NativeInstall Rust crate
 # unchanged via scripts/build_native_install.sh.
 set -euo pipefail
+# Surface failures as GitHub annotations so they are visible via the public API.
+__log="$(mktemp)"
+exec > >(tee "$__log") 2>&1
+trap 'rc=$?; sleep 1; if [ $rc -ne 0 ]; then msg=$(grep -iE "error|failed|missing|cannot|undefined" "$__log" | tail -25 | sed "s/%/%25/g" | awk "{printf \"%s%%0A\", \$0}"); echo "::error title=LiteInstaller build failed::$msg"; fi' EXIT
 root="$(cd "$(dirname "$0")/.." && pwd)"
 lite="$root/LiteInstaller"
 build="$lite/build"
