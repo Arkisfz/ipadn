@@ -14,7 +14,13 @@ rm -rf "$build"
 mkdir -p "$build/Payload/LiteInstaller.app"
 
 bash "$root/iPadn-iOS/scripts/build_native_install.sh"
-native_flags="$(cat "$root/iPadn-iOS/build/native/link-flags.txt")"
+native_flags=""
+for flag in $(cat "$root/iPadn-iOS/build/native/link-flags.txt"); do
+  case "$flag" in
+    -Wl,*) native_flags="$native_flags -Xlinker $flag" ;;
+    *) native_flags="$native_flags $flag" ;;
+  esac
+done
 
 sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
 # shellcheck disable=SC2086
