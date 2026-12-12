@@ -1,0 +1,32 @@
+#!/bin/bash
+# Build LiteInstaller unsigned IPA. Requires macOS + Xcode + Rust
+# (aarch64-apple-ios target). Reuses iPadn's NativeInstall Rust crate
+# unchanged via scripts/build_native_install.sh.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+lite="$root/LiteInstaller"
+build="$lite/build"
+rm -rf "$build"
+mkdir -p "$build/Payload/LiteInstaller.app"
+
+bash "$root/iPadn-iOS/scripts/build_native_install.sh"
+native_flags="$(cat "$root/iPadn-iOS/build/native/link-flags.txt")"
+
+sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+# shellcheck disable=SC2086
+xcrun swiftc -O -whole-module-optimization \
+  -sdk "$sdk" -target arm64-apple-ios17.4 \
+  -o "$build/Payload/LiteInstaller.app/LiteInstaller" \
+  "$lite/Sources/App.swift" \
+  "$lite/Sources/Support.swift" \
+  "$lite/Sources/NativeInstaller.swift" \
+  "$lite/Sources/OnDevicePairing.swift" \
+  -framework SwiftUI -framework UIKit -framework Network \
+  -framework AVFoundation -framework UserNotifications -framework Compression \
+  $native_flags
+
+cp "$lite/Info.plist" "$build/Payload/LiteInstaller.app/Info.plist"
+cp "$root/iPadn-iOS/build/native/idevice-MIT.txt" "$build/Payload/LiteInstaller.app/"
+cp "$root/LICENSE" "$build/Payload/LiteInstaller.app/GPL-2.0.txt"
+ditto -c -k --keepParent "$build/Payload" "$build/LiteInstaller-unsigned.ipa"
+echo "Created $build/LiteInstaller-unsigned.ipa (sign with your own tool before installing)."
