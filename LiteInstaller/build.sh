@@ -38,7 +38,7 @@ echo "Using SDK: $sdk"
   "$lite/Sources/NativeInstaller.swift" \
   "$lite/Sources/OnDevicePairing.swift" \
   -framework SwiftUI -framework UIKit -framework Network \
-  -framework AVFoundation -framework UserNotifications -framework Compression \
+  -framework AVFoundation -framework UserNotifications -lCompression \
   $native_flags
 
 cp "$lite/Info.plist" "$build/Payload/LiteInstaller.app/Info.plist"
