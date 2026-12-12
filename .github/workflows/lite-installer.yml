@@ -1,0 +1,57 @@
+name: Build LiteInstaller
+
+on:
+  push:
+    branches: [lite-installer]
+    paths:
+      - 'LiteInstaller/**'
+      - 'iPadn-iOS/NativeInstall/**'
+      - '.github/workflows/lite-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          elif [ -d /Applications/Xcode_27.1.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - name: Build unsigned IPA
+        run: bash LiteInstaller/build.sh
+      - name: Verify IPA
+        run: |
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('LiteInstaller/build/LiteInstaller-unsigned.ipa') as ipa:
+              names = ipa.namelist()
+              info = plistlib.loads(ipa.read('Payload/LiteInstaller.app/Info.plist'))
+              binary = ipa.read('Payload/LiteInstaller.app/LiteInstaller')
+          assert info['CFBundleIdentifier'] == 'app.local.LiteInstaller', info
+          for symbol in [b'iPadnNativeInstall', b'iPadnNativeLookup', b'iPadnNativePair']:
+              assert symbol in binary, symbol
+          print('bundle:', info['CFBundleIdentifier'], info['CFBundleShortVersionString'],
+                'min iOS:', info['MinimumOSVersion'], 'files:', len(names))
+          PY
+          shasum -a 256 LiteInstaller/build/LiteInstaller-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiteInstaller-unsigned-ipa
+          path: LiteInstaller/build/LiteInstaller-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
