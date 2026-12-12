@@ -22,7 +22,13 @@ for flag in $(cat "$root/iPadn-iOS/build/native/link-flags.txt"); do
   esac
 done
 
+unset SDKROOT
 sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+case "$sdk" in
+  *iPhoneOS*) ;;
+  *) sdk="$(ls -d "$(xcode-select -p)"/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS*.sdk 2>/dev/null | sort -V | tail -1)" ;;
+esac
+echo "Using SDK: $sdk"
 # shellcheck disable=SC2086
 xcrun swiftc -O -whole-module-optimization \
   -sdk "$sdk" -target arm64-apple-ios17.4 \
